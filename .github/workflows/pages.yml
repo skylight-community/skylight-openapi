@@ -9,14 +9,24 @@ on:
       - scripts/skylight_spec.py
       - redocly.yaml
       - .github/workflows/pages.yml
+  pull_request:
+    paths:
+      - openapi.yaml
+      - scripts/preprocess_openapi.py
+      - scripts/skylight_spec.py
+      - redocly.yaml
+      - .github/workflows/pages.yml
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: >-
+    ${{ github.event_name == 'pull_request'
+      && format('pages-pr-{0}', github.event.pull_request.number)
+      || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -54,12 +64,22 @@ jobs:
           --title "Skylight Calendar API — wire contract"
 
       - name: Upload Pages artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:
           path: build/pages
 
+      - name: Upload PR preview artifact
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: openapi-docs-preview
+          path: build/pages/index.html
+          retention-days: 7
+
   deploy:
     name: Deploy to GitHub Pages
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     permissions:

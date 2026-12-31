@@ -7,6 +7,9 @@ cross-client conformance matrix.
 
 ## What is in this repo
 
+- **[Rendered API docs](https://skylight-community.github.io/skylight-openapi/)**
+  — Interactive HTML reference built from `openapi.yaml` via Redocly on GitHub
+  Pages, with provenance badges and wire notes folded into each operation.
 - **[openapi.yaml](openapi.yaml)** — OpenAPI 3.1 contract. Every operation
   carries `x-skylight-status` (`verified-live`, `captured`, `inferred`, or
   `disputed`), `x-skylight-verified` (probe date and method), and

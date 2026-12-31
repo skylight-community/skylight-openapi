@@ -17,7 +17,7 @@ import yaml
 
 METHODS = ("get", "post", "put", "patch", "delete")
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SPEC_PATH = REPO_ROOT / "skills" / "skylight-api" / "references" / "openapi.yaml"
+SPEC_PATH = REPO_ROOT / "openapi.yaml"
 
 
 def normalize(template: str) -> str:

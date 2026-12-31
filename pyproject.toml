@@ -1,0 +1,25 @@
+[project]
+name = "skylight-openapi"
+version = "0.1.0"
+description = "Canonical OpenAPI 3.1 wire contract and conformance tooling for the Skylight Calendar API."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+
+[project.urls]
+Homepage = "https://github.com/skylight-community/skylight-openapi"
+Repository = "https://github.com/skylight-community/skylight-openapi"
+Issues = "https://github.com/skylight-community/skylight-openapi/issues"
+
+[project.optional-dependencies]
+dev = [
+    "pyyaml>=6.0",
+    "openapi-spec-validator>=0.7",
+    "pytest>=8.0",
+]
+
+[tool.setuptools]
+py-modules = []
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -19,30 +19,29 @@ decides.
 
 ## To record a probed fact
 
-1. Find the operation in `references/openapi.yaml` (by path, or by
+1. Find the operation in `openapi.yaml` (by path, or by
    `operationId` in `docs/conformance.md`). Update its `x-skylight-status`,
    `x-skylight-verified` (date + method) and `x-skylight-notes`; adjust the
    schema only if the wire shape itself changed. Edit the YAML directly —
    `openapi.yaml` is the only canonical artifact. Never regenerate it from
    fragment files: any fragments are an authoring leftover, and they drift
    from the committed file after the first direct edit.
-2. Update the domain digest (`references/<domain>.md`) — the traps table and the
+2. Update the domain digest (`docs/<domain>.md`) — the traps table and the
    testing section are what the next reader needs.
-3. Regenerate the matrix whenever a client's behaviour changed — and always
-   on the branch that changes what the LIBRARY requests: `python
-   scripts/gen_conformance.py` (all three columns when the integration and
-   skylight-cli checkouts are on disk; CI checks the library column against
-   the branch's own source). A matrix committed on one branch fails the
-   coverage test on a branch that added or renamed a request.
-4. Run the checks and commit the three together:
+3. Regenerate the matrix whenever the operation set or a client's behaviour
+   changed: `python scripts/gen_conformance.py` (pass `--library`,
+   `--integration`, and `--cli` pointing to local checkouts when available; CI
+   checks that the committed matrix matches the operation set in
+   `openapi.yaml`).
+4. Run the checks and commit the changes together:
 
-       openapi-spec-validator skills/skylight-api/references/openapi.yaml   # .venv/bin/ when not activated
+       openapi-spec-validator openapi.yaml   # .venv/bin/ when not activated
        python scripts/gen_conformance.py --check
-       python -m pytest tests/unit/test_spec_coverage.py
+       python -m pytest -v
 
-   The coverage tests fail on an undated verified claim, a non-verified
-   operation without notes, a library request the spec does not model, and a
-   public library method that maps to no operation.
+   The spec tests fail on an undated verified claim, a non-verified
+   operation without notes, YAML hygiene regressions, broken `$ref`s, or a
+   conformance matrix whose operation set drifted from `openapi.yaml`.
 
 ## To add an operation
 

@@ -1,10 +1,4 @@
-"""The wire spec is executable: every request the library makes is an
-operation in skills/skylight-api/references/openapi.yaml, every operation the
-spec marks verified-live or captured is dated, and the committed conformance
-matrix matches the library's source.
-
-A method with no operation means the spec is behind the code; the spec leads.
-"""
+"""Spec validation and hygiene tests for openapi.yaml and docs/conformance.md."""
 
 import importlib.util
 import re
@@ -13,16 +7,14 @@ from pathlib import Path
 import pytest
 import yaml
 
-from skylight_api import SkylightAPI
-
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parent.parent
 SCRIPTS = REPO / "scripts"
 
 
 def _load_script(name: str):
     spec = importlib.util.spec_from_file_location(f"skylight_{name}", SCRIPTS / f"{name}.py")
+    assert spec is not None and spec.loader is not None
     mod = importlib.util.module_from_spec(spec)
-    assert spec.loader is not None
     spec.loader.exec_module(mod)
     return mod
 
@@ -166,57 +158,14 @@ def test_the_messages_gate_is_declared_on_exactly_the_messages_routes(spec):
     }
     messages = {key for key in ops if "nudge" in key[1]}
     assert gated == messages, sorted(gated ^ messages)
-    params = yaml.safe_dump(doc_params(spec[0]))
+    params = yaml.safe_dump(spec[0]["components"]["parameters"])
     assert "SkylightMobile (web)" in params and "2026-12-14" in params
 
 
-def doc_params(doc):
-    return doc["components"]["parameters"]
-
-
-def test_every_library_request_is_an_operation_in_the_spec(spec):
-    """The spec leads: a library method the spec does not model is the failure."""
+def test_the_committed_conformance_matrix_matches_the_spec_operations(spec):
     _, ops = spec
-    pkg = REPO / "skylight_api"
-    source = "".join(
-        (pkg / n).read_text(encoding="utf-8") for n in ("client.py", "auth.py", "password_login.py")
-    )
-    library = ss.python_operations(source)
-    spec_keys = set(ops)
-    unmodelled = sorted(k for k in library if not ss.modelled(k, spec_keys))
-    assert unmodelled == [], unmodelled
-    # and the inventory saw the real client at all
-    assert any("get_frames" in names for names in library.values())
-    assert any("exchange_authorization_code" in names for names in library.values())
-
-
-def test_every_public_api_method_makes_a_modelled_request(spec):
-    """Stricter than the operation set: each public method name maps to an operation."""
-    _, ops = spec
-    source = (REPO / "skylight_api" / "client.py").read_text(encoding="utf-8")
-    library = ss.python_operations(source)
-    owners = {name for names in library.values() for name in names}
-    public = {
-        n
-        for n in dir(SkylightAPI)
-        if not n.startswith("_") and callable(getattr(SkylightAPI, n, None))
-    }
-    public -= {"access_token", "refresh_token"}  # properties
-    # upload_media's one Skylight call is notify_media_upload (modelled); its other request
-    # is the SigV4 PUT to S3, which is off this server.
-    public -= {"upload_media"}
-    missing = sorted(public - owners)
-    assert missing == [], missing
-
-
-def test_the_committed_conformance_matrix_matches_the_library():
     existing = (REPO / "docs" / "conformance.md").read_text(encoding="utf-8")
-    _, ops = ss.load_spec()
-    pkg = REPO / "skylight_api"
-    source = "".join(
-        (pkg / n).read_text(encoding="utf-8") for n in ("client.py", "auth.py", "password_login.py")
-    )
-    assert gc.check(existing, ops, ss.python_operations(source)) == []
+    assert gc.check(existing, ops) == []
 
 
 def test_the_matrix_declares_no_unmodelled_client_operations():

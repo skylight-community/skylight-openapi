@@ -10,7 +10,7 @@ info:
     clients are checked against it — the skylight-api Python library (this
     repo), the skylight_calendar Home Assistant integration, and the
     skylight-cli Blood client — and none of them defines it. Per-domain
-    digests under skills/skylight-api/references/*.md carry what a schema
+    digests under docs/*.md carry what a schema
     cannot express; docs/conformance.md (generated) shows which client
     covers which operation.
 

@@ -10,9 +10,9 @@ library @ `96f81a5` · integration @ `4ccb57d` · cli @ `bdaf741`
 ## Summary
 
 - spec operations: 144
-- performed by the library: 63; by the integration: 58; by skylight-cli: 109
+- performed by the library: 61; by the integration: 56; by skylight-cli: 107
 
-Operations no client performs yet: `DELETE /api/frames/{}/devices/{}`, `DELETE /api/frames/{}/devices/{}/alarms/{}`, `DELETE /api/frames/{}/devices/{}/sleep_schedule_blocks/{}`, `DELETE /api/frames/{}/lists/{}/list_items/bulk_destroy`, `DELETE /api/frames/{}/source_calendars/{}`, `GET /api/activities`, `GET /api/frames/{}/calendar_events/recent_invited_emails`, `GET /api/frames/{}/devices/{}/sleep_schedule_blocks`, `GET /api/frames/{}/linked_task_groups/{}`, `GET /api/frames/{}/source_calendar_categorizations`, `GET /api/frames/{}/source_calendars/{}`, `GET /api/plus_access`, `PATCH /api/frames/{}/devices/{}/sleep_schedule_blocks/{}`, `PATCH /api/frames/{}/meals/categories/{}`, `PATCH /api/frames/{}/task_box/items/{}`, `PATCH /api/user/klaviyo_toggler`, `PATCH /api/user/profile`, `PATCH /api/user/push_toggler`, `POST /api/frames/{}/chores`, `POST /api/frames/{}/chores/destroy_multiple`, `POST /api/frames/{}/lists/{}/list_items/{}/move`, `POST /api/frames/{}/messages/destroy_multiple`, `POST /api/frames/{}/messages/{}/copy_to_frames`, `POST /api/frames/{}/source_calendars/set_default_for_new_events`, `POST /api/frames/{}/webcal_accounts`, `POST /oauth/revoke`, `PUT /api/frames/{}`, `PUT /api/frames/{}/devices/{}`, `PUT /api/frames/{}/lists/{}/list_items/bulk_update_section`, `PUT /api/frames/{}/source_calendars/{}`, `PUT /api/user`
+Operations no client performs yet: `DELETE /api/frames/{}/devices/{}`, `DELETE /api/frames/{}/devices/{}/alarms/{}`, `DELETE /api/frames/{}/devices/{}/sleep_schedule_blocks/{}`, `DELETE /api/frames/{}/lists/{}/list_items/bulk_destroy`, `DELETE /api/frames/{}/source_calendars/{}`, `GET /api/activities`, `GET /api/frames/{}/calendar_events/recent_invited_emails`, `GET /api/frames/{}/devices/{}/sleep_schedule_blocks`, `GET /api/frames/{}/linked_task_groups/{}`, `GET /api/frames/{}/source_calendar_categorizations`, `GET /api/frames/{}/source_calendars/{}`, `GET /api/plus_access`, `PATCH /api/frames/{}/devices/{}/sleep_schedule_blocks/{}`, `PATCH /api/frames/{}/meals/categories/{}`, `PATCH /api/frames/{}/task_box/items/{}`, `PATCH /api/user/klaviyo_toggler`, `PATCH /api/user/profile`, `PATCH /api/user/push_toggler`, `POST /api/frames/{}/chores`, `POST /api/frames/{}/chores/destroy_multiple`, `POST /api/frames/{}/devices/{}/alarms`, `POST /api/frames/{}/devices/{}/sleep_schedule_blocks`, `POST /api/frames/{}/lists/{}/list_items/{}/move`, `POST /api/frames/{}/messages/destroy_multiple`, `POST /api/frames/{}/messages/{}/copy_to_frames`, `POST /api/frames/{}/source_calendars/set_default_for_new_events`, `POST /api/frames/{}/webcal_accounts`, `POST /oauth/revoke`, `PUT /api/frames/{}`, `PUT /api/frames/{}/devices/{}`, `PUT /api/frames/{}/lists/{}/list_items/bulk_update_section`, `PUT /api/frames/{}/source_calendars/{}`, `PUT /api/user`
 
 Client operations the spec does not model (must be empty): none
 
@@ -64,14 +64,14 @@ Client operations the spec does not model (must be empty): none
 | PATCH `/api/frames/{}/devices/{}` | `updateDevice` | verified-live | ✓ `patch_device` | ✓ `patch_device` | ✓ `devices.blood` |
 | PUT `/api/frames/{}/devices/{}` | `updateDevicePut` | verified-live | — | — | — |
 | GET `/api/frames/{}/devices/{}/alarms` | `listAlarms` | verified-live | ✓ `get_alarms` | ✓ `get_alarms` | ✓ `devices.blood` |
-| POST `/api/frames/{}/devices/{}/alarms` | `createAlarm` | verified-live | ✓ (action route) | ✓ (action route) | ✓ (action route) |
+| POST `/api/frames/{}/devices/{}/alarms` | `createAlarm` | verified-live | — | — | — |
 | DELETE `/api/frames/{}/devices/{}/alarms/{}` | `deleteAlarm` | captured | — | — | — |
 | PATCH `/api/frames/{}/devices/{}/alarms/{}` | `updateAlarm` | verified-live | ✓ `patch_alarm` | ✓ `patch_alarm` | ✓ `devices.blood` |
 | GET `/api/frames/{}/devices/{}/device_config` | `getDeviceConfig` | captured | — | — | ✓ `settings.blood` |
 | PATCH `/api/frames/{}/devices/{}/device_config` | `updateDeviceConfig` | captured | — | — | ✓ `settings.blood` |
 | POST `/api/frames/{}/devices/{}/end_sleep` | `endSleep` | verified-live | ✓ (action route) | ✓ (action route) | ✓ (action route) |
 | GET `/api/frames/{}/devices/{}/sleep_schedule_blocks` | `listSleepScheduleBlocks` | captured | — | — | — |
-| POST `/api/frames/{}/devices/{}/sleep_schedule_blocks` | `createSleepScheduleBlock` | captured | ✓ (action route) | ✓ (action route) | ✓ (action route) |
+| POST `/api/frames/{}/devices/{}/sleep_schedule_blocks` | `createSleepScheduleBlock` | captured | — | — | — |
 | DELETE `/api/frames/{}/devices/{}/sleep_schedule_blocks/{}` | `deleteSleepScheduleBlock` | captured | — | — | — |
 | PATCH `/api/frames/{}/devices/{}/sleep_schedule_blocks/{}` | `updateSleepScheduleBlock` | captured | — | — | — |
 | POST `/api/frames/{}/devices/{}/start_sleep` | `startSleep` | verified-live | ✓ (action route) | ✓ (action route) | ✓ (action route) |

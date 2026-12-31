@@ -4,8 +4,8 @@ resource: nudges), A/B-probed byte-identical against the production API on
 2026-12-28 by the probe session that produced this document. Copied from that
 session's working document with the probe's household record ids replaced by
 synthetic ones (1234567 / 7654321 / 555001) and nothing else changed. The
-structured form of every fact here is references/openapi.yaml; the domain
-digest is references/messages.md.
+structured form of every fact here is openapi.yaml; the domain
+digest is docs/messages.md.
 -->
 
 # PROMPT: Implement Skylight Messages (nudges) in another client

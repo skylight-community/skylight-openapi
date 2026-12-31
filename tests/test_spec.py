@@ -174,3 +174,20 @@ def test_the_matrix_declares_no_unmodelled_client_operations():
         ln for ln in text.splitlines() if ln.startswith("Client operations the spec does not model")
     )
     assert line.endswith("none"), line
+
+
+def test_conformance_check_detects_library_drift():
+    spec_ops = {("get", "/api/frames"): {"operationId": "listFrames"}}
+    matrix = "| GET `/api/frames` | `listFrames` | verified-live | ✓ `get_frames` | — | — |\n"
+    assert gc.check(matrix, spec_ops, {("get", "/api/frames"): {"get_frames"}}) == []
+    drifted = gc.check(matrix, spec_ops, {})
+    assert len(drifted) == 1 and "GET /api/frames" in drifted[0]
+
+
+def test_resolve_integration_accepts_repo_root_and_file(tmp_path):
+    api_py = tmp_path / "custom_components" / "skylight" / "api.py"
+    api_py.parent.mkdir(parents=True)
+    api_py.write_text("# stub\n", encoding="utf-8")
+    assert gc._resolve_integration(tmp_path) == api_py
+    assert gc._resolve_integration(api_py) == api_py
+    assert gc._resolve_integration(tmp_path / "missing") is None

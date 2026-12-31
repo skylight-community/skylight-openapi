@@ -7,12 +7,11 @@ info:
   description: |
     This document is the source of truth for the Skylight wire: the server's
     routes, request bodies, response shapes, headers and failure modes. Three
-    clients are checked against it — the skylight-api Python library (this
-    repo), the skylight_calendar Home Assistant integration, and the
-    skylight-cli Blood client — and none of them defines it. Per-domain
-    digests under docs/*.md carry what a schema
-    cannot express; docs/conformance.md (generated) shows which client
-    covers which operation.
+    clients are checked against it — the skylight-api Python library, the
+    skylight_calendar Home Assistant integration, and the skylight-cli Blood
+    client — and none of them defines it. Per-domain digests under docs/*.md
+    carry what a schema cannot express; docs/conformance.md (generated) shows
+    which client covers which operation.
 
     Provenance. Every operation carries x-skylight-status:
       verified-live — exercised against production on x-skylight-verified's date
@@ -21,7 +20,7 @@ info:
       disputed     — clients disagree and no probe has settled it; x-skylight-notes says what to probe
     Never promote a status without the probe that earned it. The hosted
     sign-in and MFA form flow (HTML, not JSON) is described in
-    references/auth.md and is not modelled here.
+    docs/auth.md and is not modelled here.
 
     Client identity (the WAF and the delivery gate). Send
     Skylight-Api-Version: 2026-05-01 and a browser-grade User-Agent with
@@ -53,7 +52,7 @@ info:
     sub-resource take the bare series id.
   contact:
     name: Devin Slick
-    url: https://github.com/skylight-community/skylight-api
+    url: https://github.com/skylight-community/skylight-openapi
   license:
     name: MIT
 
@@ -66,7 +65,7 @@ security:
 
 tags:
   - name: auth
-    description: OAuth token grants. The hosted sign-in form flow is in references/auth.md.
+    description: OAuth token grants. The hosted sign-in form flow is in docs/auth.md.
   - name: frames
     description: Frames on the account and account-wide Plus status.
   - name: devices
@@ -432,7 +431,7 @@ paths:
       x-skylight-notes:
         - A repeating event arrives ALREADY EXPANDED — one row per occurrence, each with its own composite id <master>-<epoch>; the client never expands.
         - The row's recurring / rrule flags mark a repeating row; editable is false for rows mirrored from a read-only source.
-        - Google-synced sources omit events the integration's token cannot read; the quirks are in references/calendar.md.
+        - Google-synced sources omit events the integration's token cannot read; the quirks are in docs/calendar.md.
       parameters:
         - name: date_min
           in: query
@@ -468,7 +467,7 @@ paths:
         - All-day events end the day AFTER the last day (exclusive end); the API accepts end == start as a zero-length event that the frame clamps to one day — never send that.
         - timezone is an IANA name the event is read in; omit calendar_account_id / calendar_id to land on the frame's own Skylight calendar.
         - category_ids assigns the event to family members.
-        - Skylight enforces creation limits on Google-synced calendars (references/calendar.md).
+        - Skylight enforces creation limits on Google-synced calendars (docs/calendar.md).
       requestBody:
         required: true
         content:
@@ -493,7 +492,7 @@ paths:
       x-skylight-status: captured
       x-skylight-verified: 2026-12-15 (web app)
       x-skylight-notes:
-        - An edit addressed at ANY occurrence's composite id applies to the WHOLE series (wire-proven; references/calendar.md). A client that means one occurrence must refuse, not send.
+        - An edit addressed at ANY occurrence's composite id applies to the WHOLE series (wire-proven; docs/calendar.md). A client that means one occurrence must refuse, not send.
         - A Skylight-side edit of a Google-synced event mirrors to Google.
       requestBody:
         required: true
@@ -1835,7 +1834,7 @@ paths:
         - A refresh grant without skylight_api_client_device_fingerprint is rejected with 400 — a client that logs in without persisting the fingerprint dies at its first token expiry. Every client generates one (secrets.token_hex(16)) at authorization and threads it through the code exchange AND every refresh.
         - Refresh tokens rotate. A present-but-null refresh_token in a reply means keep the stored one; a missing or non-string access_token is an auth failure, never a stored header.
         - Grant bodies differ — the code exchange sends source js-mobile and os_version unknown with the device fields; the refresh sends source web and os_version 10. Port each body from a working client, not from the other grant.
-        - After login the rotating refresh token renews the access token silently; MFA fires only on a fresh password sign-in (the challenge is held on the sign-in session — references/auth.md). Enrolling email verification REVOKES existing refresh tokens (invalid_grant at the next refresh).
+        - After login the rotating refresh token renews the access token silently; MFA fires only on a fresh password sign-in (the challenge is held on the sign-in session — docs/auth.md). Enrolling email verification REVOKES existing refresh tokens (invalid_grant at the next refresh).
         - A 200 that is not a JSON object (portal, maintenance page, a list) is an auth failure; error messages describe such a body by length and character class only — it can hold live tokens.
       security: []
       requestBody:
@@ -1859,12 +1858,12 @@ paths:
     get:
       operationId: oauthAuthorize
       tags: [auth]
-      summary: Authorization endpoint (PKCE, prompt=login) — redirects into the hosted sign-in; the sign-in form and the MFA challenge are HTML, described in references/auth.md
+      summary: Authorization endpoint (PKCE, prompt=login) — redirects into the hosted sign-in; the sign-in form and the MFA challenge are HTML, described in docs/auth.md
       x-skylight-status: verified-live
       x-skylight-verified: "2026-12-15"
       x-skylight-notes:
         - One registered redirect URI exists (https://ourskylight.com/welcome); a headless client passes it back and reads the code from the redirect it does not follow.
-        - The direct sign-in may POST credentials only to Skylight's own host (ourskylight.com or a subdomain, https, no userinfo) — see references/auth.md for the origin-pin rules.
+        - The direct sign-in may POST credentials only to Skylight's own host (ourskylight.com or a subdomain, https, no userinfo) — see docs/auth.md for the origin-pin rules.
       security: []
       parameters:
         - name: client_id

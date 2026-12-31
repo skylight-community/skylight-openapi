@@ -7,8 +7,8 @@
 Columns come from each client's SOURCE (see skylight_spec.py): the Python
 library, the Home Assistant integration, and skylight-cli when their work
 trees are on disk (--library / --integration / --cli). CI runs --check
-against openapi.yaml; pass client checkouts to refresh or verify per-client
-columns. Never edit the output by hand.
+against openapi.yaml; pass --library to also verify the library column.
+Never edit docs/conformance.md by hand.
 """
 
 from __future__ import annotations
@@ -22,8 +22,8 @@ import skylight_spec as ss  # noqa: E402
 
 OUT = ss.REPO_ROOT / "docs" / "conformance.md"
 DEFAULT_LIBRARY = ss.REPO_ROOT.parent / "skylight-api"
-DEFAULT_INTEGRATION = Path.home() / "Work/skylight_calendar_main/custom_components/skylight/api.py"
-DEFAULT_CLI = Path("/repos/skylight-cli")
+DEFAULT_INTEGRATION = ss.REPO_ROOT.parent / "skylight_calendar"
+DEFAULT_CLI = ss.REPO_ROOT.parent / "skylight-cli"
 
 
 def render(
@@ -154,6 +154,14 @@ def _read_library(root: Path) -> dict | None:
     )
 
 
+def _resolve_integration(path: Path) -> Path | None:
+    """Resolve either an integration repo root or an explicit api.py path."""
+    if path.is_dir():
+        candidate = path / "custom_components" / "skylight" / "api.py"
+        return candidate if candidate.is_file() else None
+    return path if path.is_file() else None
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -161,36 +169,65 @@ def main() -> int:
     ap.add_argument(
         "--check",
         action="store_true",
-        help="compare docs/conformance.md against openapi.yaml (and --library if present)",
+        help="compare docs/conformance.md against openapi.yaml (and --library if explicitly passed)",
     )
-    ap.add_argument("--library", type=Path, default=DEFAULT_LIBRARY)
-    ap.add_argument("--integration", type=Path, default=DEFAULT_INTEGRATION)
-    ap.add_argument("--cli", type=Path, default=DEFAULT_CLI)
+    ap.add_argument("--library", type=Path, default=None)
+    ap.add_argument("--integration", type=Path, default=None)
+    ap.add_argument("--cli", type=Path, default=None)
+    ap.add_argument(
+        "--allow-missing-clients",
+        action="store_true",
+        help="allow rewriting docs/conformance.md even when no client checkouts are found",
+    )
     args = ap.parse_args()
 
     _, spec_ops = ss.load_spec()
-    library = _read_library(args.library)
-    integration = None
-    if args.integration.exists():
-        flow = args.integration.with_name("config_flow.py")
-        src = args.integration.read_text(encoding="utf-8") + (
-            flow.read_text(encoding="utf-8") if flow.exists() else ""
-        )
-        integration = ss.python_operations(src)
-    cli = ss.blood_operations(args.cli) if args.cli.exists() else None
-    lib_head = ss.git_head(args.library) if library is not None else ""
-    int_head = ss.git_head(args.integration.parents[2]) if integration is not None else ""
-    cli_head = ss.git_head(args.cli) if cli is not None else ""
 
     if args.check:
         if not OUT.exists():
             print(f"{OUT} missing — run scripts/gen_conformance.py")
             return 1
+        library = _read_library(args.library) if args.library is not None else None
+        if args.library is not None and library is None:
+            print(f"ERROR: --library {args.library} has no skylight_api/client.py")
+            return 1
         problems = check(OUT.read_text(encoding="utf-8"), spec_ops, library)
         for p in problems:
             print("DRIFT:", p)
-        print("conformance matrix: in sync" if not problems else f"{len(problems)} drift(s)")
+        scope = "operation set + library" if library is not None else "operation set only"
+        print(
+            f"conformance matrix ({scope}): in sync"
+            if not problems
+            else f"conformance matrix ({scope}): {len(problems)} drift(s)"
+        )
         return 1 if problems else 0
+
+    lib_path = args.library if args.library is not None else DEFAULT_LIBRARY
+    int_arg = args.integration if args.integration is not None else DEFAULT_INTEGRATION
+    cli_path = args.cli if args.cli is not None else DEFAULT_CLI
+
+    library = _read_library(lib_path)
+    int_api = _resolve_integration(int_arg)
+    integration = None
+    if int_api is not None:
+        flow = int_api.with_name("config_flow.py")
+        src = int_api.read_text(encoding="utf-8") + (
+            flow.read_text(encoding="utf-8") if flow.exists() else ""
+        )
+        integration = ss.python_operations(src)
+    cli = ss.blood_operations(cli_path) if cli_path.exists() else None
+
+    if not any((library, integration, cli)) and OUT.exists() and not args.allow_missing_clients:
+        print(
+            "ERROR: no client checkouts found; refusing to overwrite existing "
+            f"{OUT} with n/a columns (pass --library/--integration/--cli or "
+            "--allow-missing-clients)"
+        )
+        return 1
+
+    lib_head = ss.git_head(lib_path) if library is not None else ""
+    int_head = ss.git_head(int_api.parent) if int_api is not None else ""
+    cli_head = ss.git_head(cli_path) if cli is not None else ""
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(

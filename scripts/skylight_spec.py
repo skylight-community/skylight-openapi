@@ -64,6 +64,7 @@ def python_operations(source: str) -> dict[tuple[str, str], set[str]]:
     # also module-level functions (exchange_*)
     for m in re.finditer(r"^(?:async )?def ([A-Za-z_][A-Za-z0-9_]*)\(", source, re.M):
         defs.append((m.start(), m.group(1)))
+    defs.sort()
 
     def enclosing(offset: int) -> str:
         name = "<module>"

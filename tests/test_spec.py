@@ -191,3 +191,8 @@ def test_resolve_integration_accepts_repo_root_and_file(tmp_path):
     assert gc._resolve_integration(tmp_path) == api_py
     assert gc._resolve_integration(api_py) == api_py
     assert gc._resolve_integration(tmp_path / "missing") is None
+
+
+def test_blood_operations_returns_empty_without_blood_files(tmp_path):
+    assert ss.blood_operations(tmp_path) == {}
+    assert ss.blood_operations(tmp_path / "nonexistent") == {}

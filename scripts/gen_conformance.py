@@ -146,7 +146,7 @@ def _read_library(root: Path) -> dict | None:
     if not (pkg / "client.py").exists():
         return None
     return ss.python_operations(
-        "".join(
+        "\n".join(
             (pkg / n).read_text(encoding="utf-8")
             for n in ("client.py", "auth.py", "password_login.py")
             if (pkg / n).exists()
@@ -184,6 +184,8 @@ def main() -> int:
     _, spec_ops = ss.load_spec()
 
     if args.check:
+        if args.integration is not None or args.cli is not None:
+            ap.error("--integration and --cli are not supported with --check")
         if not OUT.exists():
             print(f"{OUT} missing — run scripts/gen_conformance.py")
             return 1
@@ -207,15 +209,27 @@ def main() -> int:
     cli_path = args.cli if args.cli is not None else DEFAULT_CLI
 
     library = _read_library(lib_path)
+    if args.library is not None and library is None:
+        print(f"ERROR: --library {args.library} has no skylight_api/client.py")
+        return 1
+
     int_api = _resolve_integration(int_arg)
+    if args.integration is not None and int_api is None:
+        print(f"ERROR: --integration {args.integration} has no Skylight api.py")
+        return 1
     integration = None
     if int_api is not None:
         flow = int_api.with_name("config_flow.py")
         src = int_api.read_text(encoding="utf-8") + (
-            flow.read_text(encoding="utf-8") if flow.exists() else ""
+            "\n" + flow.read_text(encoding="utf-8") if flow.exists() else ""
         )
         integration = ss.python_operations(src)
-    cli = ss.blood_operations(cli_path) if cli_path.exists() else None
+
+    cli_ops = ss.blood_operations(cli_path) if cli_path.is_dir() else {}
+    cli = cli_ops or None
+    if args.cli is not None and cli is None:
+        print(f"ERROR: --cli {args.cli} has no .blood client sources")
+        return 1
 
     if not any((library, integration, cli)) and OUT.exists() and not args.allow_missing_clients:
         print(

@@ -144,6 +144,8 @@ def blood_operations(root: Path) -> dict[tuple[str, str], set[str]]:
     lies before it; a `let path = ...` assignment is followed by its verb.
     """
     out: dict[tuple[str, str], set[str]] = {}
+    if not root.is_dir():
+        return out
     files = [
         f
         for f in sorted(root.rglob("*.blood"))
@@ -151,6 +153,8 @@ def blood_operations(root: Path) -> dict[tuple[str, str], set[str]]:
         and not f.name.endswith("_tests.blood")
         and not any(p in (".git", "zig-cache", "zig-out") for p in f.parts)
     ]
+    if not files:
+        return out
     for f in files:
         src = f.read_text(encoding="utf-8", errors="replace")
         hits: list[tuple[int, str]] = []  # (offset, template)

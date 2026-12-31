@@ -134,7 +134,7 @@ strings (the vault's `credential-helper-contract.md`, June 2026).
   reversible ones grouped (undated in source).
 - **A status never moves without the probe that earned it.** A probe that
   contradicts a verified fact makes the operation `disputed` with both claims
-  until a second probe decides (contributing.md).
+  until a second probe decides (CONTRIBUTING.md).
 
 ## Testing this domain
 

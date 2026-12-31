@@ -196,3 +196,62 @@ def test_resolve_integration_accepts_repo_root_and_file(tmp_path):
 def test_blood_operations_returns_empty_without_blood_files(tmp_path):
     assert ss.blood_operations(tmp_path) == {}
     assert ss.blood_operations(tmp_path / "nonexistent") == {}
+
+
+def test_covers_restricts_device_action_template_to_sleep_routes():
+    client_ops = {("post", "/api/frames/{}/devices/{}/{}")}
+    assert ss.covers(client_ops, ("post", "/api/frames/{}/devices/{}/start_sleep"))
+    assert ss.covers(client_ops, ("post", "/api/frames/{}/devices/{}/end_sleep"))
+    assert not ss.covers(client_ops, ("post", "/api/frames/{}/devices/{}/alarms"))
+    assert not ss.covers(client_ops, ("post", "/api/frames/{}/devices/{}/sleep_schedule_blocks"))
+    assert not ss.covers(client_ops, ("post", "/api/frames/{}/devices/{}/unknown_action"))
+    assert not ss.covers(client_ops, ("post", "/api/frames/{}/devices/{}/alarms/{}"))
+    assert not ss.covers(client_ops, ("get", "/api/frames/{}/devices/{}/start_sleep"))
+    # Wrong-verb wildcard does not expand.
+    assert not ss.covers(
+        {("get", "/api/frames/{}/devices/{}/{}")},
+        ("get", "/api/frames/{}/devices/{}/start_sleep"),
+    )
+    # Explicit matches still pass.
+    assert ss.covers(
+        {("post", "/api/frames/{}/devices/{}/alarms")},
+        ("post", "/api/frames/{}/devices/{}/alarms"),
+    )
+    # Single-use iterables are not exhausted before expansion matching.
+    assert ss.covers(iter(client_ops), ("post", "/api/frames/{}/devices/{}/end_sleep"))
+
+
+def test_modelled_restricts_device_action_template_to_sleep_routes():
+    action_key = ("post", "/api/frames/{}/devices/{}/{}")
+    start_sleep = ("post", "/api/frames/{}/devices/{}/start_sleep")
+    end_sleep = ("post", "/api/frames/{}/devices/{}/end_sleep")
+    create_alarm = ("post", "/api/frames/{}/devices/{}/alarms")
+    create_block = ("post", "/api/frames/{}/devices/{}/sleep_schedule_blocks")
+
+    assert ss.modelled(action_key, {start_sleep, end_sleep})
+    assert ss.modelled(action_key, iter((start_sleep, end_sleep)))
+    assert not ss.modelled(action_key, {start_sleep})
+    assert not ss.modelled(action_key, {end_sleep})
+    assert not ss.modelled(action_key, {create_alarm, create_block})
+    assert not ss.modelled(
+        ("post", "/api/frames/{}/devices/{}/unknown_action"), {start_sleep, end_sleep}
+    )
+    assert not ss.modelled(("post", "/api/frames/{}/devices/{}/foo/{}"), {create_alarm})
+    assert not ss.modelled(("post", "/api/frames/{}/other/{}"), {("post", "/api/frames/{}/other/x")})
+    assert not ss.modelled(("get", "/api/frames/{}/devices/{}/{}"), {start_sleep, end_sleep})
+    assert ss.modelled(create_alarm, {create_alarm})
+    assert not ss.modelled(create_alarm, {start_sleep, end_sleep})
+
+
+def test_conformance_matrix_does_not_mark_alarm_or_schedule_creates_covered():
+    text = (REPO / "docs" / "conformance.md").read_text(encoding="utf-8")
+    rows: dict[str, list[str]] = {}
+    for line in text.splitlines():
+        if line.startswith("| ") and (" `/api" in line or " `/oauth" in line):
+            parts = [p.strip() for p in line.strip("|").split("|")]
+            rows[parts[1].strip("`")] = parts[3:6]
+
+    assert all(cell != "✓ (action route)" for cell in rows["createAlarm"])
+    assert all(cell != "✓ (action route)" for cell in rows["createSleepScheduleBlock"])
+    assert all(cell.startswith("✓") for cell in rows["startSleep"])
+    assert all(cell.startswith("✓") for cell in rows["endSleep"])

@@ -117,7 +117,14 @@ _VERB_RE = re.compile(
 )
 _LITERAL = re.compile(r"""["'](/api[^"'?]*)[^"']*["']""")
 _FRAME_PATH = re.compile(r"""frame_path\(\s*[A-Za-z_.]+\s*,\s*["'](/[^"'?]*)[^"']*["']""")
-_VARIABLE_SEGMENT = "/api/frames/{}/devices/{}/{}"
+_VARIABLE_EXPANSIONS: dict[tuple[str, str], frozenset[tuple[str, str]]] = {
+    ("post", "/api/frames/{}/devices/{}/{}"): frozenset(
+        {
+            ("post", "/api/frames/{}/devices/{}/start_sleep"),
+            ("post", "/api/frames/{}/devices/{}/end_sleep"),
+        }
+    ),
+}
 
 # Routes a client assembles in a helper or issues outside the verb helpers, so
 # no literal sits next to a verb to infer from. Keyed (verb, template) -> module.
@@ -193,30 +200,28 @@ def spec_keys(ops: dict[tuple[str, str], Any]) -> set[tuple[str, str]]:
 def covers(client_ops: Iterable[tuple[str, str]], key: tuple[str, str]) -> bool:
     """Does a client's operation set cover a spec operation?
 
-    A client's trailing-variable path (the sleep/wake action) covers each
-    concrete route the spec spells out under it.
+    The sleep/wake action template expands only to start_sleep and end_sleep,
+    never to sibling POST routes such as alarms or sleep_schedule_blocks.
     """
-    if key in client_ops:
+    ops = client_ops if isinstance(client_ops, (set, frozenset)) else set(client_ops)
+    if key in ops:
         return True
-    verb, tpl = key
-    if (verb, _VARIABLE_SEGMENT) in client_ops and tpl.startswith(
-        _VARIABLE_SEGMENT.rsplit("/", 1)[0] + "/"
-    ):
-        return True
-    return False
+    return any(
+        var_key in ops and key in expanded for var_key, expanded in _VARIABLE_EXPANSIONS.items()
+    )
 
 
 def modelled(client_key: tuple[str, str], spec: Iterable[tuple[str, str]]) -> bool:
     """Is an operation a client performs modelled by the spec?
 
-    The reverse of covers(): a client's trailing-variable path is modelled
-    when the spec spells out concrete routes under it.
+    Exact matches pass directly. A known trailing-variable template passes only
+    when every concrete route in its expansion is present in spec.
     """
-    if client_key in spec:
+    spec_set = spec if isinstance(spec, (set, frozenset)) else set(spec)
+    if client_key in spec_set:
         return True
-    verb, tpl = client_key
-    prefix = tpl.rsplit("/", 1)[0] + "/"
-    return tpl.endswith("/{}") and any(v == verb and p.startswith(prefix) for v, p in spec)
+    expanded = _VARIABLE_EXPANSIONS.get(client_key)
+    return expanded is not None and expanded <= spec_set
 
 
 def git_head(path: Path) -> str:
